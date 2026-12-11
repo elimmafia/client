@@ -6,6 +6,22 @@ import { NIGHT_STEP_TEXT, PHASE_LABEL, ROLE_INFO } from '@/roles';
 import Grid from '@component/Grid';
 
 type Props = { view: GameView; notify: Notify; onLeave: () => void };
+
+const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
+/** 서버가 알려준 남은 시간(ms)을 받은 순간부터 화면에서 1초씩 줄여서 보여줌. 타이머가 없으면 null */
+function useSecondsLeft(ms: number | null): number | null {
+  const base = useRef<{ ms: number | null; at: number }>({ ms: null, at: 0 });
+  if (base.current.ms !== ms) base.current = { ms, at: Date.now() };
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (ms == null) return;
+    const id = window.setInterval(() => tick((x) => x + 1), 250);
+    return () => window.clearInterval(id);
+  }, [ms]);
+  if (ms == null) return null;
+  return Math.max(0, Math.ceil((ms - (Date.now() - base.current.at)) / 1000));
+}
 type Call = (event: string, ...args: unknown[]) => Promise<void>;
 
 /** 게임 중 화면 꺼짐 방지 + 단계 바뀔 때 진동 */
@@ -51,6 +67,7 @@ export default function Game({ view, notify, onLeave }: Props) {
   const byId = useMemo(() => Object.fromEntries(view.players.map((p) => [p.id, p])), [view.players]);
   const role = me.role ? ROLE_INFO[me.role] : null;
   const isMafiaTeam = me.role === 'mafia' || me.role === 'spy';
+  const secondsLeft = useSecondsLeft(view.timeLeftMs);
 
   const call: Call = async (event, ...args) => {
     const res = await send(event, ...args);
@@ -90,6 +107,7 @@ export default function Game({ view, notify, onLeave }: Props) {
                   {role.name} <span className="team">{role.team}</span>
                 </div>
                 <div className="role-desc">{role.desc}</div>
+                <div className="role-ability">🎯 {role.ability}</div>
               </div>
             </>
           ) : (
@@ -101,7 +119,7 @@ export default function Game({ view, notify, onLeave }: Props) {
       {!me.alive && phase !== 'ended' && <div className="banner dead">☠️ 사망했습니다. 관전 중입니다.</div>}
 
       <section className="card action">
-        <PhasePanel view={view} byId={byId} call={call} />
+        <PhasePanel view={view} byId={byId} call={call} secondsLeft={secondsLeft} />
         {me.isHost && ['day', 'vote', 'voteResult', 'defense', 'final', 'execution'].includes(phase) && (
           <button className="btn primary" onClick={() => call('host:next')}>
             {phase === 'day' ? '투표 시작' : phase === 'vote' ? '투표 종료' : phase === 'defense' ? '찬반 투표 시작' : phase === 'final' ? '찬반 투표 종료' : '다음'}
@@ -131,9 +149,9 @@ export default function Game({ view, notify, onLeave }: Props) {
             <div className="modal-emoji">😠</div>
             <h3>깡패에게 지목당했습니다!</h3>
             <ul>
+              <li>어젯밤 능력을 사용하지 못했습니다.</li>
               <li>오늘 하루 아무 말도 할 수 없습니다.</li>
               <li>투표는 할 수 있지만 무효표로 처리됩니다.</li>
-              <li>오늘 밤 능력을 사용할 수 없습니다.</li>
             </ul>
             <p className="muted small">다른 사람에게 들키지 않도록 평소처럼 행동하세요.</p>
             <button className="btn primary" onClick={() => setThreatSeenDay(view.day)}>
@@ -148,9 +166,9 @@ export default function Game({ view, notify, onLeave }: Props) {
 
 // ─────────────────────────────────────────────────────────
 
-type PanelProps = { view: GameView; byId: Record<string, PublicPlayer>; call: Call };
+type PanelProps = { view: GameView; byId: Record<string, PublicPlayer>; call: Call; secondsLeft: number | null };
 
-function NightPanel({ view, byId, call }: PanelProps) {
+function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
   const n = view.night;
   if (!n) return null;
 
@@ -249,22 +267,24 @@ function NightPanel({ view, byId, call }: PanelProps) {
     n.status === 'blocked'
       ? '깡패에게 협박당해 오늘 밤 능력을 사용할 수 없습니다.'
       : n.status === 'contacted'
-        ? '이미 접선했습니다. 마피아 차례에 함께 고르세요.'
+        ? '이미 접선했습니다. 마피아 차례에 처치 대상을 추천하세요.'
         : `${ROLE_INFO[n.step].name} 직업이 사람을 선택하고 있습니다.`;
   return (
     <>
       {header}
       <p className="hint">{note}</p>
-      <p className="hint">{n.done ? '완료했습니다. 다른 사람을 기다리는 중입니다.' : '다음을 눌러주세요.'}</p>
+      <p className="hint">
+        {n.done ? '완료했습니다. 다른 사람을 기다리는 중입니다.' : '다음을 눌러주세요. 시간 안에 안 누르면 자동으로 넘어갑니다.'}
+      </p>
       <Grid players={view.players} meId={view.me.id} />
       <button className="btn primary night-next" disabled={!n.canNext} onClick={() => call('night:next')}>
-        {n.done ? '다른 사람을 기다리는 중' : '다음'}
+        {n.done ? '다른 사람을 기다리는 중' : secondsLeft != null ? `다음 (${secondsLeft})` : '다음'}
       </button>
     </>
   );
 }
 
-function VoteResultPanel({ view, byId }: Omit<PanelProps, 'call'>) {
+function VoteResultPanel({ view, byId }: Pick<PanelProps, 'view' | 'byId'>) {
   const r = view.voteResult;
   if (!r) return null;
   const rows = Object.entries(r.counts).sort((a, b) => b[1] - a[1]);
@@ -294,7 +314,7 @@ function VoteResultPanel({ view, byId }: Omit<PanelProps, 'call'>) {
   );
 }
 
-function PhasePanel({ view, byId, call }: PanelProps) {
+function PhasePanel({ view, byId, call, secondsLeft }: PanelProps) {
   const { phase, me } = view;
   const accused = view.accusedId ? byId[view.accusedId] : undefined;
   const aliveCount = view.players.filter((p) => p.alive).length;
@@ -306,13 +326,29 @@ function PhasePanel({ view, byId, call }: PanelProps) {
     <button className="btn primary" disabled={view.introConfirmed} onClick={() => call('night:next')}>{view.introConfirmed ? '다른 사람의 확인을 기다리는 중' : '다음 · 확인 완료'}</button>
   </>;
 
-  if (phase === 'night') return <NightPanel view={view} byId={byId} call={call} />;
+  if (phase === 'night') return <NightPanel view={view} byId={byId} call={call} secondsLeft={secondsLeft} />;
 
   if (phase === 'day') {
     const morning = view.log.filter((l) => l.day === view.day && (l.kind === 'death' || l.kind === 'save'));
     return (
       <>
         <h3>☀️ 토론 시간</h3>
+        {secondsLeft != null && (
+          <div className="timer">
+            <span className="muted small">투표까지</span>
+            <b className={secondsLeft <= 10 ? 'urgent' : ''}>{fmtTime(secondsLeft)}</b>
+          </div>
+        )}
+        {me.alive && secondsLeft != null && (
+          view.canAdjustTime ? (
+            <div className="row time-adjust">
+              <button className="btn" onClick={() => call('day:adjust', 1)}>⏫ 15초 늘리기</button>
+              <button className="btn" onClick={() => call('day:adjust', -1)}>⏬ 15초 줄이기</button>
+            </div>
+          ) : (
+            <p className="muted small center">오늘 시간 조절을 이미 사용했습니다.</p>
+          )
+        )}
         {morning.length > 0 ? (
           morning.map((l) => (
             <p key={l.id} className={`announce ${l.kind}`}>
@@ -363,6 +399,12 @@ function PhasePanel({ view, byId, call }: PanelProps) {
       <div className="center-block">
         <h3>📢 최후의 반론</h3>
         <div className="accused">{accused?.name}</div>
+        {secondsLeft != null && (
+          <div className="timer">
+            <span className="muted small">찬반 투표까지</span>
+            <b className={secondsLeft <= 10 ? 'urgent' : ''}>{fmtTime(secondsLeft)}</b>
+          </div>
+        )}
         <p className="muted">{isMe ? '당신이 지목되었습니다. 변론하세요!' : '지목된 사람의 변론을 들어보세요.'}</p>
       </div>
     );
