@@ -121,12 +121,7 @@ export default function Game({ view, notify, onLeave }: Props) {
 
       <section className="card action">
         <PhasePanel view={view} byId={byId} call={call} secondsLeft={secondsLeft} />
-        {/* 낮 토론은 시간이 끝나면 자동으로 투표로 넘어감 (방장 버튼 없음) */}
-        {me.isHost && ['vote', 'voteResult', 'defense', 'final', 'execution'].includes(phase) && (
-          <button className="btn primary" onClick={() => call('host:next')}>
-            {phase === 'vote' ? '투표 종료' : phase === 'defense' ? '찬반 투표 시작' : phase === 'final' ? '찬반 투표 종료' : '다음'}
-          </button>
-        )}
+        {/* 낮 이후 단계는 모두 시간이 끝나면 자동으로 넘어감 (방장이 넘기는 버튼 없음) */}
         {me.isHost && phase === 'night' && (
           <button className="btn" onClick={() => confirm('이 차례를 건너뛸까요? 미완료 능력은 실행되지 않습니다.') && call('night:skip')}>차례 건너뛰기</button>
         )}
@@ -222,9 +217,26 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
     const hiddenSpy = n.team.find((m) => m.id.startsWith('hidden-'));
     const partners = n.team.filter((m) => !m.id.startsWith('hidden-'));
     const spyAdvises = n.step === 'mafia' && view.me.role === 'spy' && partners.length > 0;
+    const showTeammateBlocked = n.blockedTeammates.length > 0 && blockedSeen !== stepKey && !n.done;
     return (
       <>
         {header}
+        {n.blockedTeammates.length > 0 && (
+          <p className="hint">😠 동료 {n.blockedTeammates.join(', ')}님이 깡패에게 맞아 오늘 밤 능력을 쓸 수 없습니다.</p>
+        )}
+        {showTeammateBlocked && (
+          <div className="modal-backdrop">
+            <div className="modal">
+              <div className="modal-emoji">😠</div>
+              <h3>동료가 깡패에게 맞았습니다!</h3>
+              <p>
+                동료 마피아 {n.blockedTeammates.join(', ')}님이 깡패에게 맞아 오늘 밤 능력을 쓸 수 없습니다.
+              </p>
+              <p>{partners.length > 0 ? '남은 동료와 함께 처치할 사람을 고르세요.' : '혼자 처치할 사람을 고르세요.'}</p>
+              <button className="btn primary" onClick={() => setBlockedSeen(stepKey)}>확인</button>
+            </div>
+          </div>
+        )}
         <p className="hint">
           {n.done
             ? '선택을 마쳤습니다. 다른 사람을 기다리는 중입니다.'
@@ -300,7 +312,7 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
   );
 }
 
-function VoteResultPanel({ view, byId }: Pick<PanelProps, 'view' | 'byId'>) {
+function VoteResultPanel({ view, byId, secondsLeft }: Pick<PanelProps, 'view' | 'byId' | 'secondsLeft'>) {
   const r = view.voteResult;
   if (!r) return null;
   const rows = Object.entries(r.counts).sort((a, b) => b[1] - a[1]);
@@ -326,6 +338,7 @@ function VoteResultPanel({ view, byId }: Pick<PanelProps, 'view' | 'byId'>) {
       </ul>
       <p className="muted small">지목되려면 생존자 절반 이상인 {r.threshold}표가 필요합니다.</p>
       <p className={`announce ${r.reason === 'ok' ? '' : 'invalid'}`}>{outcome}</p>
+      {secondsLeft != null && <p className="muted small center">{secondsLeft}초 뒤 {r.reason === 'ok' ? '최후의 반론이 시작됩니다.' : '밤이 됩니다.'}</p>}
     </>
   );
 }
@@ -406,7 +419,7 @@ function PhasePanel({ view, byId, call, secondsLeft }: PanelProps) {
     );
   }
 
-  if (phase === 'voteResult') return <VoteResultPanel view={view} byId={byId} />;
+  if (phase === 'voteResult') return <VoteResultPanel view={view} byId={byId} secondsLeft={secondsLeft} />;
 
   if (phase === 'defense') {
     const isMe = accused?.id === me.id;
@@ -431,6 +444,12 @@ function PhasePanel({ view, byId, call, secondsLeft }: PanelProps) {
       <div className="center-block">
         <h3>⚖️ 찬반 투표</h3>
         <div className="accused">{accused?.name}</div>
+        {secondsLeft != null && (
+          <div className="timer">
+            <span className="muted small">투표 종료까지</span>
+            <b className={secondsLeft <= 5 ? 'urgent' : ''}>{fmtTime(secondsLeft)}</b>
+          </div>
+        )}
         <p className="muted">
           처형에 찬성하십니까? ({view.votedCount}/{view.voterCount}명 투표)
         </p>
@@ -456,7 +475,7 @@ function PhasePanel({ view, byId, call, secondsLeft }: PanelProps) {
       <div className="center-block">
         <h3>처형 결과</h3>
         <p className={`announce big ${last?.kind ?? ''}`}>{last?.text}</p>
-        <p className="muted">방장이 다음을 누르면 진행합니다.</p>
+        {secondsLeft != null && <p className="muted">{secondsLeft}초 뒤 다음으로 넘어갑니다.</p>}
       </div>
     );
   }
