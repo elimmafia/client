@@ -193,14 +193,23 @@ function NightPanel({ view, byId, call }: PanelProps) {
 
   // 능력 사용자: 대상을 누르면 바로 완료
   if (n.status === 'pick') {
+    // 마피아에게 스파이는 이름 없이(hidden-) 보임. 대상은 마피아끼리 합의해서 정함
+    const hiddenSpy = n.team.find((m) => m.id.startsWith('hidden-'));
+    const partners = n.team.filter((m) => !m.id.startsWith('hidden-'));
+    const spyAdvises = n.step === 'mafia' && view.me.role === 'spy' && partners.length > 0;
     return (
       <>
         {header}
         <p className="hint">
           {n.done
             ? '선택을 마쳤습니다. 다른 사람을 기다리는 중입니다.'
-            : `대상을 선택하세요.${n.team.length > 0 ? ' 동료 모두 같은 대상을 선택하면 완료됩니다.' : ''}`}
+            : spyAdvises
+              ? '처치 대상은 마피아가 정합니다. 고른 사람은 마피아에게 이름 없이 참고로 보입니다.'
+              : `대상을 선택하세요.${partners.length > 0 ? ' 동료 모두 같은 대상을 선택하면 완료됩니다.' : ''}`}
         </p>
+        {hiddenSpy?.pick && !n.done && (
+          <p className="hint">🕵 스파이는 {byId[hiddenSpy.pick]?.name}님을 골랐습니다. (참고용)</p>
+        )}
         <Grid
           players={view.players}
           meId={view.me.id}
