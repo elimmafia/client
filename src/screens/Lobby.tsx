@@ -1,4 +1,5 @@
 import { send } from '../socket';
+import { DISCUSSION_SEC, VOTE_SEC } from '../types';
 import type { GameView, Settings } from '../types';
 import type { Notify } from '../App';
 import { citizenCount, MAX_PLAYERS, ROLE_INFO, validateRoles } from '../roles';
@@ -6,6 +7,8 @@ import { citizenCount, MAX_PLAYERS, ROLE_INFO, validateRoles } from '../roles';
 type Props = { view: GameView; notify: Notify; onLeave: () => void };
 
 const ROLE_KEYS = ['mafia', 'spy', 'police', 'doctor', 'politician', 'gangster'] as const;
+const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
 export default function Lobby({ view, notify, onLeave }: Props) {
   const isHost = view.me.isHost;
   const s = view.settings;
@@ -99,6 +102,37 @@ export default function Lobby({ view, notify, onLeave }: Props) {
               <b>{citizenCount(s, n)}</b>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>시간 설정</h2>
+        <div className="settings">
+          <div className="setting-row">
+            <span>☀️ 낮 토론 시간</span>
+            <div className="stepper">
+              {isHost && (
+                <button disabled={view.discussionSec <= DISCUSSION_SEC.min} onClick={() => call('room:discussion', view.discussionSec - DISCUSSION_SEC.step)}>−</button>
+              )}
+              <b>{fmtTime(view.discussionSec)}</b>
+              {isHost && (
+                <button disabled={view.discussionSec >= DISCUSSION_SEC.max} onClick={() => call('room:discussion', view.discussionSec + DISCUSSION_SEC.step)}>+</button>
+              )}
+            </div>
+          </div>
+          <div className="setting-row">
+            <span>🗳 투표 시간</span>
+            <div className="stepper">
+              {isHost && (
+                <button disabled={view.voteSec <= VOTE_SEC.min} onClick={() => call('room:voteTime', view.voteSec - VOTE_SEC.step)}>−</button>
+              )}
+              <b>{fmtTime(view.voteSec)}</b>
+              {isHost && (
+                <button disabled={view.voteSec >= VOTE_SEC.max} onClick={() => call('room:voteTime', view.voteSec + VOTE_SEC.step)}>+</button>
+              )}
+            </div>
+          </div>
+          <p className="muted small">모든 단계는 시간이 끝나면 자동으로 넘어갑니다. 토론 → 투표 → 결과(5초) → 최후의 반론(30초) → 찬반 투표 → 처형 결과(5초) → 밤. 투표 시간은 지목 투표와 찬반 투표에 모두 쓰입니다. 낮마다 한 사람당 한 번, 토론 시간 15초 늘리기나 줄이기 중 하나를 쓸 수 있습니다.</p>
         </div>
       </section>
 

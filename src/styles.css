@@ -228,6 +228,12 @@ input:focus { outline: 2px solid var(--accent); border-color: transparent; }
 .role-name { font-size: 1.3rem; font-weight: 800; }
 .team { font-size: 0.75rem; font-weight: 600; opacity: 0.8; margin-left: 6px; }
 .role-desc { font-size: 0.85rem; opacity: 0.85; margin-top: 2px; }
+.role-ability { font-size: 0.85rem; font-weight: 600; margin-top: 6px; }
+.timer { display: flex; flex-direction: column; align-items: center; margin: 4px 0 8px; }
+.timer b { font-size: 2.2rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.timer b.urgent { color: var(--danger); }
+.time-adjust { justify-content: center; margin-bottom: 8px; }
+.time-adjust .btn { flex: 1; }
 .role-hidden { width: 100%; text-align: center; opacity: 0.8; }
 
 .banner { padding: 10px 14px; border-radius: 12px; font-size: 0.9rem; text-align: center; }
