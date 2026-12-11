@@ -206,11 +206,11 @@ function NightPanel({ view, byId, call }: PanelProps) {
           {n.done
             ? '선택을 마쳤습니다. 다른 사람을 기다리는 중입니다.'
             : spyAdvises
-              ? '처치 대상은 마피아가 정합니다. 고른 사람은 마피아에게 이름 없이 참고로 보입니다.'
+              ? '처치 대상은 마피아가 정합니다. 고른 사람은 마피아에게 이름 없이 추천으로 보입니다.'
               : `대상을 선택하세요.${partners.length > 0 ? ' 동료 모두 같은 대상을 선택하면 완료됩니다.' : ''}`}
         </p>
         {hiddenSpy?.pick && !n.done && (
-          <p className="hint">🕵 스파이는 {byId[hiddenSpy.pick]?.name}님을 골랐습니다. (참고용)</p>
+          <p className="hint">🕵 스파이 추천: {byId[hiddenSpy.pick]?.name}님</p>
         )}
         <Grid
           players={view.players}
