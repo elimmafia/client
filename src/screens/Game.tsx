@@ -150,16 +150,6 @@ type PanelProps = { view: GameView; byId: Record<string, PublicPlayer>; call: Ca
 
 function NightPanel({ view, byId, call }: PanelProps) {
   const n = view.night;
-  // 두 번째 '다음' 활성화 시각 (서버가 정한 1~5초 무작위 대기)
-  const [readyAt, setReadyAt] = useState(0);
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (n?.tapReadyInMs == null) return;
-    const at = Date.now() + n.tapReadyInMs;
-    setReadyAt(at);
-    const t = window.setTimeout(() => setTick((x) => x + 1), n.tapReadyInMs + 50);
-    return () => window.clearTimeout(t);
-  }, [n?.tapReadyInMs, n?.index, view.day]);
   if (!n) return null;
 
   // 마피아별 선택 상태를 ID 기준으로 관리해 중복 집계 방지
@@ -201,12 +191,16 @@ function NightPanel({ view, byId, call }: PanelProps) {
     );
   }
 
-  // 능력 사용자: 대상 선택 → 다음 (총 2번)
+  // 능력 사용자: 대상을 누르면 바로 완료
   if (n.status === 'pick') {
     return (
       <>
         {header}
-        <p className="hint">대상을 선택한 뒤 다음을 누르세요.{n.team.length > 0 && ' 동료 모두 같은 대상을 선택해야 합니다.'}</p>
+        <p className="hint">
+          {n.done
+            ? '선택을 마쳤습니다. 다른 사람을 기다리는 중입니다.'
+            : `대상을 선택하세요.${n.team.length > 0 ? ' 동료 모두 같은 대상을 선택하면 완료됩니다.' : ''}`}
+        </p>
         <Grid
           players={view.players}
           meId={view.me.id}
@@ -224,6 +218,7 @@ function NightPanel({ view, byId, call }: PanelProps) {
               : undefined
           }
           selectable={(p) =>
+            !n.done &&
             p.alive &&
             p.id !== n.blockedTarget &&
             (n.step === 'doctor' ||
@@ -234,31 +229,25 @@ function NightPanel({ view, byId, call }: PanelProps) {
           onSelect={(p) => call('night:pick', p.id)}
         />
         {n.blockedTarget && <p className="hint">어젯밤 치료한 {byId[n.blockedTarget]?.name}님은 오늘 치료할 수 없습니다.</p>}
-        <button className="btn primary night-next" disabled={!n.canNext} onClick={() => call('night:next')}>
-          {n.done ? '다른 사람을 기다리는 중' : '다음'}
-        </button>
       </>
     );
   }
 
-  // 그 외 생존자: 직업을 숨기기 위해 '다음'을 두 번 (두 번째는 1~5초 뒤 활성화)
+  // 그 외 생존자: '다음'을 한 번
   const note =
     n.status === 'blocked'
       ? '깡패에게 협박당해 오늘 밤 능력을 사용할 수 없습니다.'
       : n.status === 'contacted'
         ? '이미 접선했습니다. 마피아 차례에 함께 고르세요.'
         : `${ROLE_INFO[n.step].name} 직업이 사람을 선택하고 있습니다.`;
-  const waiting = n.taps === 1 && Date.now() < readyAt;
   return (
     <>
       {header}
       <p className="hint">{note}</p>
-      <p className="hint">
-        {n.taps === 0 ? '다음을 눌러주세요.' : n.taps === 1 ? '버튼이 다시 켜지면 한 번 더 눌러주세요.' : '완료했습니다. 다른 사람을 기다리는 중입니다.'}
-      </p>
+      <p className="hint">{n.done ? '완료했습니다. 다른 사람을 기다리는 중입니다.' : '다음을 눌러주세요.'}</p>
       <Grid players={view.players} meId={view.me.id} />
-      <button className="btn primary night-next" disabled={!n.canNext || waiting} onClick={() => call('night:next')}>
-        {n.done ? '다른 사람을 기다리는 중' : waiting ? '잠시만 기다리세요…' : '다음'}
+      <button className="btn primary night-next" disabled={!n.canNext} onClick={() => call('night:next')}>
+        {n.done ? '다른 사람을 기다리는 중' : '다음'}
       </button>
     </>
   );
