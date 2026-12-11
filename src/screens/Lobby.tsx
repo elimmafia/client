@@ -6,7 +6,7 @@ import { citizenCount, MAX_PLAYERS, ROLE_INFO, validateRoles } from '../roles';
 
 type Props = { view: GameView; notify: Notify; onLeave: () => void };
 
-const ROLE_KEYS = ['mafia', 'spy', 'police', 'doctor', 'politician', 'gangster'] as const;
+const ROLE_KEYS = ['mafia', 'spy', 'police', 'doctor', 'politician', 'gangster', 'soldier', 'reporter'] as const;
 const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 export default function Lobby({ view, notify, onLeave }: Props) {

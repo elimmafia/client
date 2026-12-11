@@ -12,13 +12,27 @@ export const ROLE_INFO: Record<Role, { name: string; emoji: string; team: '마�
   },
   police: { name: '경찰', emoji: '🚓', team: '시민팀', desc: '마피아를 찾아내 시민에게 알리세요.', ability: '밤에 누른 사람이 마피아인지 조사합니다.' },
   doctor: { name: '의사', emoji: '💉', team: '시민팀', desc: '마피아의 공격으로부터 시민을 지키세요.', ability: '밤에 누른 사람을 치료합니다. 그 사람이 마피아에게 공격당하면 살립니다. (자신 가능, 같은 사람 연속 치료 불가)' },
-  politician: { name: '정치인', emoji: '🏛', team: '시민팀', desc: '투표로 시민을 이끄세요.', ability: '투표할 때 2표를 행사하고, 투표로는 처형되지 않습니다. (깡패에게 지목된 날은 제외)' },
+  politician: { name: '정치인', emoji: '🏛', team: '시민팀', desc: '투표로 시민을 이끄세요.', ability: '투표할 때 2표를 행사하고, 투표로는 처형되지 않습니다. (깡패에게 지목된 날은 제외) 게임 승패를 따질 때도 2표로 계산합니다.' },
   gangster: {
     name: '깡패',
     emoji: '😠',
     team: '시민팀',
     desc: '밤에 가장 먼저 움직여 수상한 사람을 묶어두세요.',
     ability: '밤에 누른 사람을 협박합니다. 그 사람은 그날 밤 바로 능력을 못 쓰고, 다음 날 말할 수 없으며 투표가 무효가 됩니다.',
+  },
+  soldier: {
+    name: '군인',
+    emoji: '🪖',
+    team: '시민팀',
+    desc: '마피아의 공격을 한 번 버티는 단단한 시민입니다.',
+    ability: '마피아에게 처음 공격당하면 죽지 않고 버티며, 그때 모두에게 군인임이 공개됩니다. 두 번째 공격에는 죽습니다. (의사가 치료한 공격은 세지 않음, 깡패에게 맞은 밤에는 버티지 못함)',
+  },
+  reporter: {
+    name: '기자',
+    emoji: '📰',
+    team: '시민팀',
+    desc: '특종으로 숨은 정체를 밝혀내세요.',
+    ability: '게임 중 한 번, 밤에 누른 사람의 직업을 다음 날 아침 모두에게 공개합니다. 쓰고 싶지 않은 밤에는 스킵을 누르세요.',
   },
   citizen: { name: '시민', emoji: '🙂', team: '시민팀', desc: '토론과 투표로 마피아를 찾아내세요.', ability: '특별한 능력은 없습니다. 밤에는 다음만 누르면 됩니다.' },
 };
@@ -30,6 +44,7 @@ export const NIGHT_STEP_TEXT: Record<NightStep, { emoji: string; text: string }>
   doctor: { emoji: '💉', text: '의사는 치료할 사람을 선택하세요' },
   police: { emoji: '🚓', text: '경찰은 조사할 사람을 선택하세요' },
   gangster: { emoji: '😠', text: '깡패는 협박할 사람을 선택하세요' },
+  reporter: { emoji: '📰', text: '기자는 직업을 공개할 사람을 선택하세요' },
 };
 
 export const PHASE_LABEL: Record<Phase, string> = {
@@ -56,7 +71,7 @@ export function validateRoles(s: Settings, n: number): string | null {
 }
 
 function specialCount(s: Settings) {
-  return s.mafia + s.spy + s.police + s.doctor + s.politician + s.gangster;
+  return s.mafia + s.spy + s.police + s.doctor + s.politician + s.gangster + s.soldier + s.reporter;
 }
 
 export function citizenCount(s: Settings, n: number) {
