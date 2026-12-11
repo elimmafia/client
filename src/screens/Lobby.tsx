@@ -1,5 +1,5 @@
 import { send } from '../socket';
-import { DISCUSSION_SEC } from '../types';
+import { DISCUSSION_SEC, VOTE_SEC } from '../types';
 import type { GameView, Settings } from '../types';
 import type { Notify } from '../App';
 import { citizenCount, MAX_PLAYERS, ROLE_INFO, validateRoles } from '../roles';
@@ -120,7 +120,19 @@ export default function Lobby({ view, notify, onLeave }: Props) {
               )}
             </div>
           </div>
-          <p className="muted small">시간이 끝나면 자동으로 투표가 시작됩니다. 낮마다 한 사람당 한 번, 15초 늘리기나 줄이기 중 하나를 쓸 수 있습니다. 최후의 반론은 30초입니다.</p>
+          <div className="setting-row">
+            <span>🗳 투표 시간</span>
+            <div className="stepper">
+              {isHost && (
+                <button disabled={view.voteSec <= VOTE_SEC.min} onClick={() => call('room:voteTime', view.voteSec - VOTE_SEC.step)}>−</button>
+              )}
+              <b>{fmtTime(view.voteSec)}</b>
+              {isHost && (
+                <button disabled={view.voteSec >= VOTE_SEC.max} onClick={() => call('room:voteTime', view.voteSec + VOTE_SEC.step)}>+</button>
+              )}
+            </div>
+          </div>
+          <p className="muted small">토론 시간이 끝나면 자동으로 투표가 시작되고, 투표 시간이 끝나면 자동으로 개표합니다. 낮마다 한 사람당 한 번, 15초 늘리기나 줄이기 중 하나를 쓸 수 있습니다. 최후의 반론은 30초입니다.</p>
         </div>
       </section>
 

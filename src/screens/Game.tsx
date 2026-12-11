@@ -60,9 +60,10 @@ export default function Game({ view, notify, onLeave }: Props) {
   const [showRole, setShowRole] = useState(true);
   const [threatSeenDay, setThreatSeenDay] = useState<number | null>(null);
   usePhaseEffects(`${phase}-${view.night?.index}`);
+  // 새 게임이 시작되면(첫날 밤) 이전 게임에서 본 팝업 기록 초기화
   useEffect(() => {
-    if (phase === 'intro') { setPopupSeen(null); setThreatSeenDay(null); }
-  }, [phase]);
+    if (phase === 'night' && view.day === 1) { setPopupSeen(null); setThreatSeenDay(null); }
+  }, [phase, view.day]);
 
   const byId = useMemo(() => Object.fromEntries(view.players.map((p) => [p.id, p])), [view.players]);
   const role = me.role ? ROLE_INFO[me.role] : null;
@@ -120,12 +121,13 @@ export default function Game({ view, notify, onLeave }: Props) {
 
       <section className="card action">
         <PhasePanel view={view} byId={byId} call={call} secondsLeft={secondsLeft} />
-        {me.isHost && ['day', 'vote', 'voteResult', 'defense', 'final', 'execution'].includes(phase) && (
+        {/* 낮 토론은 시간이 끝나면 자동으로 투표로 넘어감 (방장 버튼 없음) */}
+        {me.isHost && ['vote', 'voteResult', 'defense', 'final', 'execution'].includes(phase) && (
           <button className="btn primary" onClick={() => call('host:next')}>
-            {phase === 'day' ? '투표 시작' : phase === 'vote' ? '투표 종료' : phase === 'defense' ? '찬반 투표 시작' : phase === 'final' ? '찬반 투표 종료' : '다음'}
+            {phase === 'vote' ? '투표 종료' : phase === 'defense' ? '찬반 투표 시작' : phase === 'final' ? '찬반 투표 종료' : '다음'}
           </button>
         )}
-        {me.isHost && (phase === 'night' || phase === 'intro') && (
+        {me.isHost && phase === 'night' && (
           <button className="btn" onClick={() => confirm('이 차례를 건너뛸까요? 미완료 능력은 실행되지 않습니다.') && call('night:skip')}>차례 건너뛰기</button>
         )}
       </section>
@@ -170,7 +172,10 @@ type PanelProps = { view: GameView; byId: Record<string, PublicPlayer>; call: Ca
 
 function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
   const n = view.night;
+  // 깡패에게 맞은 사람: 자기 능력 차례가 오면 바로 팝업으로 알려줌 (차례마다 한 번)
+  const [blockedSeen, setBlockedSeen] = useState<string | null>(null);
   if (!n) return null;
+  const stepKey = `${view.day}-${n.index}`;
 
   // 마피아별 선택 상태를 ID 기준으로 관리해 중복 집계 방지
   const mafiaPicksByPlayer = new Map<string, string | null>();
@@ -265,7 +270,7 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
   // 그 외 생존자: '다음'을 한 번
   const note =
     n.status === 'blocked'
-      ? '깡패에게 협박당해 오늘 밤 능력을 사용할 수 없습니다.'
+      ? '😠 깡패에게 맞아서 오늘 밤 능력을 사용할 수 없습니다. 다음만 누르세요.'
       : n.status === 'contacted'
         ? '이미 접선했습니다. 마피아 차례에 처치 대상을 추천하세요.'
         : `${ROLE_INFO[n.step].name} 직업이 사람을 선택하고 있습니다.`;
@@ -280,6 +285,17 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
       <button className="btn primary night-next" disabled={!n.canNext} onClick={() => call('night:next')}>
         {n.done ? '다른 사람을 기다리는 중' : secondsLeft != null ? `다음 (${secondsLeft})` : '다음'}
       </button>
+      {n.status === 'blocked' && blockedSeen !== stepKey && (
+        <div className="modal-backdrop">
+          <div className="modal">
+            <div className="modal-emoji">😠</div>
+            <h3>깡패에게 맞았습니다!</h3>
+            <p>오늘 밤 능력을 사용할 수 없습니다.</p>
+            <p className="muted small">다른 사람에게 들키지 않도록 다음을 누르고 기다리세요.</p>
+            <button className="btn primary" onClick={() => setBlockedSeen(stepKey)}>확인</button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -318,13 +334,6 @@ function PhasePanel({ view, byId, call, secondsLeft }: PanelProps) {
   const { phase, me } = view;
   const accused = view.accusedId ? byId[view.accusedId] : undefined;
   const aliveCount = view.players.filter((p) => p.alive).length;
-
-  if (phase === 'intro') return <>
-    <h3>첫날 밤 · 직업과 동료 확인</h3>
-    <p>오늘 밤에는 능력을 사용하지 않습니다. 같은 직업의 동료를 확인하고 다음을 누르세요. 모두 누르면 둘째 날 낮이 됩니다.</p>
-    <Grid players={view.players} meId={me.id} />
-    <button className="btn primary" disabled={view.introConfirmed} onClick={() => call('night:next')}>{view.introConfirmed ? '다른 사람의 확인을 기다리는 중' : '다음 · 확인 완료'}</button>
-  </>;
 
   if (phase === 'night') return <NightPanel view={view} byId={byId} call={call} secondsLeft={secondsLeft} />;
 
@@ -367,6 +376,12 @@ function PhasePanel({ view, byId, call, secondsLeft }: PanelProps) {
     return (
       <>
         <h3>🗳 최후의 반론을 할 사람을 지목하세요</h3>
+        {secondsLeft != null && (
+          <div className="timer">
+            <span className="muted small">투표 종료까지</span>
+            <b className={secondsLeft <= 5 ? 'urgent' : ''}>{fmtTime(secondsLeft)}</b>
+          </div>
+        )}
         <p className="hint">
           투표 {view.votedCount}/{view.voterCount}명 완료 · 생존자 절반 이상({Math.ceil(aliveCount / 2)}표)을 받아야 지목됩니다.
           {me.role === 'politician' && ' 당신의 표는 2표입니다.'}

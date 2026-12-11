@@ -34,7 +34,6 @@ export const NIGHT_STEP_TEXT: Record<NightStep, { emoji: string; text: string }>
 
 export const PHASE_LABEL: Record<Phase, string> = {
   lobby: '대기실',
-  intro: '첫날 밤 · 동료 확인',
   night: '밤',
   day: '낮',
   vote: '투표',
