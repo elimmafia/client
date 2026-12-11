@@ -119,7 +119,9 @@ export default function Game({ view, notify, onLeave }: Props) {
 
       {view.popup && popupSeen !== view.popup.id && (
         <div className="modal-backdrop"><div className="modal">
-          <h3>능력 결과</h3><p>{view.popup.text}</p>
+          <div className="modal-emoji">☀️</div>
+          <h3>지난 밤 능력 결과</h3>
+          {view.popup.text.split('\n').map((line, i) => <p key={i}>{line}</p>)}
           <button className="btn primary" onClick={() => setPopupSeen(view.popup!.id)}>확인</button>
         </div></div>
       )}
