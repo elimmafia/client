@@ -12,7 +12,7 @@ export const ROLE_INFO: Record<Role, { name: string; emoji: string; team: '마�
   },
   police: { name: '경찰', emoji: '🚓', team: '시민팀', desc: '마피아를 찾아내 시민에게 알리세요.', ability: '밤에 누른 사람이 마피아인지 조사합니다.' },
   doctor: { name: '의사', emoji: '💉', team: '시민팀', desc: '마피아의 공격으로부터 시민을 지키세요.', ability: '밤에 누른 사람을 치료합니다. 그 사람이 마피아에게 공격당하면 살립니다. (자신 가능, 같은 사람 연속 치료 불가)' },
-  politician: { name: '정치인', emoji: '🏛', team: '시민팀', desc: '투표로 시민을 이끄세요.', ability: '투표할 때 2표를 행사하고, 투표로는 처형되지 않습니다. (깡패에게 지목된 날은 제외)' },
+  politician: { name: '정치인', emoji: '🏛', team: '시민팀', desc: '투표로 시민을 이끄세요.', ability: '투표할 때 2표를 행사하고, 투표로는 처형되지 않습니다. (깡패에게 지목된 날은 제외) 게임 승패를 따질 때도 2표로 계산합니다.' },
   gangster: {
     name: '깡패',
     emoji: '😠',
