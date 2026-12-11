@@ -242,6 +242,8 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
             ? '선택을 마쳤습니다. 다른 사람을 기다리는 중입니다.'
             : spyAdvises
               ? '처치 대상은 마피아가 정합니다. 고른 사람은 마피아에게 이름 없이 추천으로 보입니다.'
+              : n.step === 'reporter'
+              ? '고른 사람의 직업이 내일 아침 모두에게 공개됩니다. (게임당 1번) 쓰지 않으려면 스킵을 누르세요.'
               : `대상을 선택하세요.${partners.length > 0 ? ' 동료 모두 같은 대상을 선택하면 완료됩니다.' : ''}`}
         </p>
         {hiddenSpy?.pick && !n.done && (
@@ -268,12 +270,17 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
             p.alive &&
             p.id !== n.blockedTarget &&
             (n.step === 'doctor' ||
-              (n.step === 'mafia'
+              (n.step === 'reporter' ? !p.role : n.step === 'mafia'
                 ? p.role !== 'mafia' && p.role !== 'spy'
                 : p.role !== n.step))
           }
           onSelect={(p) => call('night:pick', p.id)}
         />
+        {n.canPass && (
+          <button className="btn night-next" onClick={() => call('night:pass')}>
+            {secondsLeft != null ? `스킵 (${secondsLeft})` : '스킵'}
+          </button>
+        )}
         {n.blockedTarget && <p className="hint">어젯밤 치료한 {byId[n.blockedTarget]?.name}님은 오늘 치료할 수 없습니다.</p>}
       </>
     );
@@ -285,6 +292,8 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
       ? '😠 깡패에게 맞아서 오늘 밤 능력을 사용할 수 없습니다. 다음만 누르세요.'
       : n.status === 'contacted'
         ? '이미 접선했습니다. 마피아 차례에 처치 대상을 추천하세요.'
+        : n.status === 'used'
+        ? '📰 이미 특종을 냈습니다. (게임당 1번) 다음만 누르세요.'
         : `${ROLE_INFO[n.step].name} 직업이 사람을 선택하고 있습니다.`;
   return (
     <>
@@ -351,7 +360,7 @@ function PhasePanel({ view, byId, call, secondsLeft }: PanelProps) {
   if (phase === 'night') return <NightPanel view={view} byId={byId} call={call} secondsLeft={secondsLeft} />;
 
   if (phase === 'day') {
-    const morning = view.log.filter((l) => l.day === view.day && (l.kind === 'death' || l.kind === 'save'));
+    const morning = view.log.filter((l) => l.day === view.day && (l.kind === 'death' || l.kind === 'save' || l.kind === 'reveal'));
     return (
       <>
         <h3>☀️ 토론 시간</h3>
