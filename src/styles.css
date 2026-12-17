@@ -223,6 +223,7 @@ input:focus { outline: 2px solid var(--accent); border-color: transparent; }
   min-height: 76px;
 }
 .role-card.mafia { background: linear-gradient(135deg, #7a1622, #2a0a10); }
+.role-card.jester { background: linear-gradient(135deg, #692a91, #251138); }
 .role-card.hidden { background:#8b93ad }
 .role-emoji { font-size: 40px; }
 .role-name { font-size: 1.3rem; font-weight: 800; }
@@ -296,6 +297,7 @@ input:focus { outline: 2px solid var(--accent); border-color: transparent; }
 .winner { font-size: 1.8rem; font-weight: 900; text-align: center; padding: 12px; }
 .winner.mafia { color: var(--mafia); }
 .winner.citizen { color: var(--good); }
+.winner.jester { color: #d5a6ff; }
 
 .btn.abstain { width: 100%; margin-top: 10px; }
 

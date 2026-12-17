@@ -1,7 +1,12 @@
 import type { NightStep, Phase, Role, Settings } from './types';
 
 /** desc = 직업 설명, ability = 이 직업으로 실제로 하는 일 (직업 카드에 표시) */
-export const ROLE_INFO: Record<Role, { name: string; emoji: string; team: '마피아팀' | '시민팀'; desc: string; ability: string }> = {
+export const ROLE_INFO: Record<Role, { name: string; emoji: string; team: '마피아팀' | '시민팀' | '제3세력'; desc: string; ability: string }> = {
+  jester: {
+    name: '광대', emoji: '🃏', team: '제3세력',
+    desc: '투표로 처형되면 혼자 승리합니다. 밤에 사망하거나 깡패에게 협박당한 날 처형되면 패배합니다.',
+    ability: '밤에는 다음을 누르세요. 낮에는 다른 사람들이 나를 의심하도록 유도하세요.',
+  },
   mafia: { name: '마피아', emoji: '🔪', team: '마피아팀', desc: '생존자의 기본 투표권을 합산해 마피아팀이 나머지와 동점이거나 앞서면 승리합니다. 정치인은 2표, 스파이는 접선 후부터 마피아팀으로 계산합니다.', ability: '밤에 동료 마피아와 같은 사람을 골라 처치합니다.' },
   spy: {
     name: '스파이',
@@ -71,7 +76,7 @@ export function validateRoles(s: Settings, n: number): string | null {
 }
 
 function specialCount(s: Settings) {
-  return s.mafia + s.spy + s.police + s.doctor + s.politician + s.gangster + s.soldier + s.reporter;
+  return s.mafia + s.spy + s.police + s.doctor + s.politician + s.gangster + s.soldier + s.reporter + s.jester;
 }
 
 export function citizenCount(s: Settings, n: number) {

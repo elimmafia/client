@@ -76,7 +76,7 @@ export default function Game({ view, notify, onLeave }: Props) {
 
   const byId = useMemo(() => Object.fromEntries(view.players.map((p) => [p.id, p])), [view.players]);
   const role = me.role ? ROLE_INFO[me.role] : null;
-  const isMafiaTeam = me.role === 'mafia' || me.role === 'spy';
+  const roleStyle = me.role === 'spy' || me.role === 'mafia' ? 'mafia' : me.role === 'jester' ? 'jester' : '';
   const secondsLeft = useSecondsLeft(view.timeLeftMs);
 
   const call: Call = async (event, ...args) => {
@@ -109,7 +109,7 @@ export default function Game({ view, notify, onLeave }: Props) {
       </header>
 
       {role && (
-        <button className={`role-card ${isMafiaTeam ? 'mafia' : ''} ${!showRole ? 'hidden' : ''}`} onClick={() => setShowRole(!showRole)}>
+        <button className={`role-card ${roleStyle} ${!showRole ? 'hidden' : ''}`} onClick={() => setShowRole(!showRole)}>
           {showRole ? (
             <>
               <div className="role-emoji">{role.emoji}</div>
@@ -155,6 +155,7 @@ export default function Game({ view, notify, onLeave }: Props) {
           <div className="modal">
             <div className="modal-emoji">😠</div>
             <h3>깡패에게 지목당했습니다!</h3>
+            {me.role === 'jester' && <p>오늘은 투표로 처형돼도 광대 단독 승리가 발동하지 않습니다.</p>}
             <ul>
               <li>어젯밤 능력을 사용하지 못했습니다.</li>
               <li>오늘 하루 아무 말도 할 수 없습니다.</li>
@@ -489,9 +490,14 @@ function PhasePanel({ view, byId, call, secondsLeft }: PanelProps) {
   }
 
   if (phase === 'ended') {
+    const jester = view.players.find(p => p.role === 'jester');
     return (
       <>
-        <div className={`winner ${view.winner}`}>{view.winner === 'mafia' ? '🩸 마피아 승리' : '🎉 시민 승리'}</div>
+        <div className={`winner ${view.winner}`}>
+          {view.winner === 'jester' ? `🃏 광대 ${jester?.name ?? ''} 단독 승리` :
+            view.winner === 'mafia' ? '🩸 마피아 승리' : '🎉 시민 승리'}
+        </div>
+        {view.settings.jester === 1 && !jester && <p className="muted center">이번 판에는 광대가 없었습니다.</p>}
         <h3>직업 공개</h3>
         <Grid players={view.players} meId={me.id} />
         {me.isHost ? (

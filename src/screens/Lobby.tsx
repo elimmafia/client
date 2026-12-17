@@ -6,7 +6,7 @@ import { citizenCount, MAX_PLAYERS, ROLE_INFO, validateRoles } from '../roles';
 
 type Props = { view: GameView; notify: Notify; onLeave: () => void };
 
-const ROLE_KEYS = ['mafia', 'spy', 'police', 'doctor', 'politician', 'gangster', 'soldier', 'reporter'] as const;
+const ROLE_KEYS = ['mafia', 'spy', 'police', 'doctor', 'politician', 'gangster', 'soldier', 'reporter', 'jester'] as const;
 const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 export default function Lobby({ view, notify, onLeave }: Props) {
@@ -91,7 +91,7 @@ export default function Lobby({ view, notify, onLeave }: Props) {
           {ROLE_KEYS.map((k) => (
             <div className="setting-row" key={k}>
               <span>
-                {ROLE_INFO[k].emoji} {ROLE_INFO[k].name}
+                {ROLE_INFO[k].emoji} {ROLE_INFO[k].name}{k === 'jester' && ' (50%)'}
               </span>
               <Stepper k={k} />
             </div>
@@ -99,10 +99,13 @@ export default function Lobby({ view, notify, onLeave }: Props) {
           <div className="setting-row">
             <span>{ROLE_INFO.citizen.emoji} 시민 (자동)</span>
             <div className="stepper">
-              <b>{citizenCount(s, n)}</b>
+              <b>{citizenCount(s, n)}{s.jester === 1 && !error && `~${citizenCount(s, n) + 1}`}</b>
             </div>
           </div>
         </div>
+        {s.jester === 1 && (
+          <p className="muted small">매 판 한 자리가 광대 또는 일반 시민으로 정해집니다(각 50%). 광대는 투표로 처형되면 혼자 승리하지만, 깡패에게 협박당한 날에는 승리할 수 없습니다.</p>
+        )}
       </section>
 
       <section className="card">
