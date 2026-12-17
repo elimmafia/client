@@ -364,6 +364,12 @@ input:focus { outline: 2px solid var(--accent); border-color: transparent; }
   vertical-align: 1px;
 }
 
+.toast.contact-notice {
+  top: calc(16px + env(safe-area-inset-top));
+  bottom: auto;
+  width: max-content;
+  pointer-events: none;
+}
 .toast {
   position: fixed;
   left: 50%;

@@ -2,13 +2,13 @@ import type { NightStep, Phase, Role, Settings } from './types';
 
 /** desc = 직업 설명, ability = 이 직업으로 실제로 하는 일 (직업 카드에 표시) */
 export const ROLE_INFO: Record<Role, { name: string; emoji: string; team: '마피아팀' | '시민팀'; desc: string; ability: string }> = {
-  mafia: { name: '마피아', emoji: '🔪', team: '마피아팀', desc: '마피아팀이 나머지 인원 수 이상이 되면 승리합니다.', ability: '밤에 동료 마피아와 같은 사람을 골라 처치합니다.' },
+  mafia: { name: '마피아', emoji: '🔪', team: '마피아팀', desc: '생존자의 기본 투표권을 합산해 마피아팀이 나머지와 동점이거나 앞서면 승리합니다. 정치인은 2표, 스파이는 접선 후부터 마피아팀으로 계산합니다.', ability: '밤에 동료 마피아와 같은 사람을 골라 처치합니다.' },
   spy: {
     name: '스파이',
     emoji: '🕵',
     team: '마피아팀',
-    desc: '마피아팀이지만 처음에는 마피아가 누군지 모릅니다. 마피아를 찾아 접선하세요.',
-    ability: '밤에 누른 사람의 직업을 알아냅니다. 마피아를 찾으면 접선해서, 다음 밤부터 마피아에게 처치 대상을 추천합니다. (결정은 마피아)',
+    desc: '접선에 성공하면 다음 날 낮부터 마피아 전원을 확인할 수 있습니다. 마피아에게는 내 정체가 공개되지 않습니다.',
+    ability: '매일 밤 한 사람의 직업을 조사합니다. 마피아를 찾으면 접선하고, 접선 후에도 매일 밤 조사할 수 있습니다.',
   },
   police: { name: '경찰', emoji: '🚓', team: '시민팀', desc: '마피아를 찾아내 시민에게 알리세요.', ability: '밤에 누른 사람이 마피아인지 조사합니다.' },
   doctor: { name: '의사', emoji: '💉', team: '시민팀', desc: '마피아의 공격으로부터 시민을 지키세요.', ability: '밤에 누른 사람을 치료합니다. 그 사람이 마피아에게 공격당하면 살립니다. (자신 가능, 같은 사람 연속 치료 불가)' },

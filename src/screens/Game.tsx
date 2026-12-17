@@ -54,6 +54,15 @@ function usePhaseEffects(key: string) {
   }, []);
 }
 
+function ContactNotice({ remainingMs }: { remainingMs: number }) {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), remainingMs);
+    return () => window.clearTimeout(timer);
+  }, [remainingMs]);
+  return visible ? <div className="toast contact-notice" role="status">접선에 성공했습니다.</div> : null;
+}
+
 export default function Game({ view, notify, onLeave }: Props) {
   const { phase, me } = view;
   const [popupSeen, setPopupSeen] = useState<number | null>(null);
@@ -81,6 +90,7 @@ export default function Game({ view, notify, onLeave }: Props) {
 
   return (
     <main className="screen game">
+      {phase === 'day' && view.contactNoticeMs > 0 && <ContactNotice remainingMs={view.contactNoticeMs} />}
       <header className="topbar">
         <div>
           <div className="phase-name">{PHASE_LABEL[phase]}</div>
@@ -213,10 +223,6 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
 
   // 능력 사용자: 대상을 누르면 바로 완료
   if (n.status === 'pick') {
-    // 마피아에게 스파이는 이름 없이(hidden-) 보임. 대상은 마피아끼리 합의해서 정함
-    const hiddenSpy = n.team.find((m) => m.id.startsWith('hidden-'));
-    const partners = n.team.filter((m) => !m.id.startsWith('hidden-'));
-    const spyAdvises = n.step === 'mafia' && view.me.role === 'spy' && partners.length > 0;
     const showTeammateBlocked = n.blockedTeammates.length > 0 && blockedSeen !== stepKey && !n.done;
     return (
       <>
@@ -232,7 +238,7 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
               <p>
                 동료 마피아 {n.blockedTeammates.join(', ')}님이 깡패에게 맞아 오늘 밤 능력을 쓸 수 없습니다.
               </p>
-              <p>{partners.length > 0 ? '남은 동료와 함께 처치할 사람을 고르세요.' : '혼자 처치할 사람을 고르세요.'}</p>
+              <p>{n.team.length > 0 ? '남은 동료와 함께 처치할 사람을 고르세요.' : '혼자 처치할 사람을 고르세요.'}</p>
               <button className="btn primary" onClick={() => setBlockedSeen(stepKey)}>확인</button>
             </div>
           </div>
@@ -240,15 +246,10 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
         <p className="hint">
           {n.done
             ? '선택을 마쳤습니다. 다른 사람을 기다리는 중입니다.'
-            : spyAdvises
-              ? '처치 대상은 마피아가 정합니다. 고른 사람은 마피아에게 이름 없이 추천으로 보입니다.'
-              : n.step === 'reporter'
+            : n.step === 'reporter'
               ? '고른 사람의 직업이 내일 아침 모두에게 공개됩니다. (게임당 1번) 쓰지 않으려면 스킵을 누르세요.'
-              : `대상을 선택하세요.${partners.length > 0 ? ' 동료 모두 같은 대상을 선택하면 완료됩니다.' : ''}`}
+              : `대상을 선택하세요.${n.team.length > 0 ? ' 동료 모두 같은 대상을 선택하면 완료됩니다.' : ''}`}
         </p>
-        {hiddenSpy?.pick && !n.done && (
-          <p className="hint">🕵 스파이 추천: {byId[hiddenSpy.pick]?.name}님</p>
-        )}
         <Grid
           players={view.players}
           meId={view.me.id}
@@ -290,9 +291,7 @@ function NightPanel({ view, byId, call, secondsLeft }: PanelProps) {
   const note =
     n.status === 'blocked'
       ? '😠 깡패에게 맞아서 오늘 밤 능력을 사용할 수 없습니다. 다음만 누르세요.'
-      : n.status === 'contacted'
-        ? '이미 접선했습니다. 마피아 차례에 처치 대상을 추천하세요.'
-        : n.status === 'used'
+      : n.status === 'used'
         ? '📰 이미 특종을 냈습니다. (게임당 1번) 다음만 누르세요.'
         : `${ROLE_INFO[n.step].name} 직업이 사람을 선택하고 있습니다.`;
   return (
